@@ -59,6 +59,9 @@ def muestras(hoy: date | None = None) -> dict[str, dict]:
     sal = lambda nombre, concepto="APTO", dias=20: [
         ("TIPO", "CONCEPTO DE APTITUD"), ("Nombre", nombre), ("Concepto", concepto), ("Vigente hasta", iso(dias)),
         ("Observaciones", "contenido reservado, no se procesa")]
+    epp = lambda resp: [
+        ("TIPO", "CONTROL DE ENTREGA DE DOTACION Y EPP"), ("Fecha", hoy.isoformat()), ("Zona", "CPF-1"),
+        ("Responsable", resp), ("Elementos", "Casco, gafas, guantes, botas"), ("Firma trabajador", "SI")]
     return {
         "permiso_ok": {"titulo": "Permiso de trabajo completo", "quien": "Carlos Pérez", "filas": ptw("0231", "Carlos Pérez"), "pie": ""},
         "permiso_sin_firma": {"titulo": "Permiso sin firma del supervisor", "quien": "Ana Rojas", "filas": ptw("0232", "Ana Rojas", fs="NO", trabajo="Izaje de cargas", zona="CPF-2"), "pie": ""},
@@ -68,6 +71,7 @@ def muestras(hoy: date | None = None) -> dict[str, dict]:
         "vehiculo_falla": {"titulo": "Vehículo con llantas en falla y SOAT por vencer", "quien": "Sofía Ríos", "filas": veh("XYZ789", "Sofía Ríos", llantas="FALLA", soat=12), "pie": ""},
         "herramienta_ok": {"titulo": "Herramienta en buen estado", "quien": "Pedro Mora", "filas": her("Taladro", "HT-045", "Pedro Mora"), "pie": ""},
         "herramienta_mala": {"titulo": "Herramienta en mal estado", "quien": "Pedro Mora", "filas": her("Esmeril", "HT-112", "Pedro Mora", estado="MALO", prox=5), "pie": ""},
+        "epp_ok": {"titulo": "Planilla de entrega de dotación y EPP", "quien": "Diego Castro", "filas": epp("Marta Silva"), "pie": ""},
         "salud_apto": {"titulo": "Concepto de aptitud (solo se guarda lo necesario)", "quien": "Laura Díaz", "filas": sal("Laura Díaz"), "pie": ""},
     }
 

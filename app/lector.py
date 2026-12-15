@@ -26,6 +26,7 @@ TIPOS = {
     "VEH": "Chequeo de vehículo",
     "HER": "Inspección de herramienta",
     "SAL": "Concepto de salud",
+    "EPP": "Entrega de dotación y EPP",
 }
 
 # campos obligatorios por tipo (si faltan muchos, el documento va a revisión)
@@ -36,6 +37,7 @@ REQUERIDOS = {
             "extintor", "cinturones", "firma_conductor"],
     "HER": ["equipo", "codigo", "fecha", "zona", "inspector", "estado", "firma_inspector"],
     "SAL": ["nombre", "concepto", "vigente_hasta"],
+    "EPP": ["fecha"],
 }
 
 PALABRAS = {
@@ -43,6 +45,7 @@ PALABRAS = {
     "VEH": ["chequeo de vehiculo", "placa", "conductor", "frenos", "llantas", "soat"],
     "HER": ["inspeccion de herramienta", "equipo", "codigo", "inspector", "proxima inspeccion"],
     "SAL": ["concepto de aptitud", "apto", "vigente hasta", "aptitud"],
+    "EPP": ["control de entrega", "dotacion", "epp", "elementos de proteccion", "entrega de dotacion"],
 }
 
 # etiquetas (sin acentos, minúsculas) -> campo
@@ -87,6 +90,12 @@ ETIQUETAS = {
         "nombre": ["nombre"],
         "concepto": ["concepto"],
         "vigente_hasta": ["vigente hasta"],
+    },
+    # Planilla de varias filas: se archiva por título; solo se intenta leer fecha, zona y responsable.
+    "EPP": {
+        "fecha": ["fecha"],
+        "zona": ["zona", "area"],
+        "responsable": ["responsable", "entregado por"],
     },
 }
 
@@ -191,6 +200,8 @@ def extraer(tipo: str, texto: str) -> dict:
 
 
 def confianza(tipo: str, campos: dict) -> float:
+    if tipo == "EPP":  # planilla en tabla: basta con reconocer el formato
+        return 1.0
     req = REQUERIDOS[tipo]
     return sum(1 for c in req if campos.get(c)) / len(req)
 

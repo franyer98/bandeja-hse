@@ -61,7 +61,7 @@ def _sin_acentos(s: str) -> str:
 
 
 def _apellido(campos: dict) -> str:
-    nombre = campos.get("ejecutor") or campos.get("conductor") or campos.get("inspector") or campos.get("nombre") or "X"
+    nombre = campos.get("ejecutor") or campos.get("conductor") or campos.get("inspector") or campos.get("responsable") or campos.get("nombre") or "X"
     partes = [p for p in re.split(r"\s+", _sin_acentos(nombre).strip()) if p]
     return re.sub(r"[^A-Za-z]", "", partes[-1] if partes else "X") or "X"
 

@@ -45,7 +45,7 @@ def validar(tipo: str | None, campos: dict, confianza: float, hoy: date,
 
     # --- campos vacíos (en general)
     faltan = [k for k, v in campos.items() if v in (None, "") and k not in
-              ("soat_vence", "tecno_vence", "proxima_inspeccion")]
+              ("soat_vence", "tecno_vence", "proxima_inspeccion") and tipo != "EPP"]
     if faltan:
         errores.append("No se lee: " + ", ".join(x.replace("_", " ") for x in faltan) + ".")
 

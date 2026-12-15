@@ -168,3 +168,15 @@ def test_foto_girada_se_lee(tmp_path):
     img = Image.open(ruta).rotate(90, expand=True)
     img.save(ruta)
     assert lector.leer(ruta)["tipo"] == "PTW"
+
+
+def test_planilla_epp(tmp_path):
+    from app import demo_docs, lector, reglas
+    from datetime import date
+    ruta = tmp_path / "e.jpg"
+    m = demo_docs.muestras()["epp_ok"]
+    demo_docs.dibujar(m["filas"][0][1], m["filas"][1:], ruta, m["pie"])
+    r = lector.leer(ruta)
+    assert r["tipo"] == "EPP" and r["confianza"] == 1.0
+    v = reglas.validar("EPP", r["campos"], r["confianza"], date.today())
+    assert v["estado"] == "ok"
