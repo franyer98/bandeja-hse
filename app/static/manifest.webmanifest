@@ -1,0 +1,14 @@
+{
+  "name": "Bandeja HSE",
+  "short_name": "HSE",
+  "start_url": "/subir",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1f3a5f",
+  "theme_color": "#1f3a5f",
+  "lang": "es",
+  "icons": [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

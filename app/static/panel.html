@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f3a5f">
+<title>Bandeja HSE · Panel</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+ .wrap{max-width:1280px;margin:0 auto;padding:16px 20px 60px}
+ .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+ .kpi{padding:14px 16px}.kpi b{font-size:30px;display:block;line-height:1.1}.kpi span{color:var(--mut);font-size:13px}
+ .kpi.ok b{color:var(--ok)}.kpi.obs b{color:var(--warn)}.kpi.rev b{color:var(--rev)}
+ .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;align-items:start}
+ h2{font-size:15px;margin:0 0 10px;color:var(--navy)}
+ .feed{max-height:330px;overflow:auto}
+ .av{display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+ .av:last-child{border:0}.av:hover{background:#f7f9fc}
+ .av .ic{font-size:20px;line-height:1.2}.av .t{flex:1;min-width:0}.av .m{color:var(--mut);font-size:12.5px}
+ .av .e{color:var(--err);font-size:13px;margin-top:2px}.av .w{color:var(--warn);font-size:13px;margin-top:2px}
+ .nuevo{animation:fl 2.4s ease-out}@keyframes fl{from{background:#fff3c4}to{background:transparent}}
+ .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+ .filtros input,.filtros select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+ .filtros input{flex:1;min-width:150px}
+ table{width:100%;border-collapse:collapse;font-size:13.5px}
+ th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+ tr.fila{cursor:pointer}tr.fila:hover{background:#f7f9fc}
+ .tabla{max-height:420px;overflow:auto}
+ .barra{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+ .barra .n{width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.barra .b{flex:1;background:#e9eef5;border-radius:6px;height:12px;overflow:hidden}
+ .barra .b i{display:block;height:100%;background:var(--blue);border-radius:6px}.barra .v{width:28px;text-align:right;font-weight:700}
+ .venc{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+ .venc:last-child{border:0}.dias{font-weight:700;white-space:nowrap}.dias.r{color:var(--err)}.dias.a{color:var(--warn)}
+ .vacio{color:var(--mut);font-size:13.5px;padding:8px 0}
+ #toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:10px;z-index:50;max-width:380px}
+ .toast{background:#fff;border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px #0002;animation:up .25s ease-out;font-size:14px}
+ .toast.obs{border-left-color:var(--warn)}.toast.rev{border-left-color:var(--rev)}@keyframes up{from{transform:translateY(14px);opacity:0}}
+ .toast .s{color:var(--mut);font-size:12.5px;margin-top:3px}
+ dialog{border:0;border-radius:16px;padding:0;max-width:880px;width:94vw;box-shadow:0 20px 60px #0005}
+ dialog::backdrop{background:#0006}
+ .dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0}
+ .dl .img{background:#eef2f7;padding:14px;display:flex;align-items:flex-start;justify-content:center;max-height:80vh;overflow:auto}
+ .dl .img img{width:100%;border-radius:8px;border:1px solid var(--line)}
+ .dl .inf{padding:18px 20px;max-height:80vh;overflow:auto}
+ .campos{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin:10px 0}.campos dt{color:var(--mut)}.campos dd{margin:0;font-weight:600}
+ .campos input,.campos select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;width:100%}
+ .pill{border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13.5px}.pill.e{background:var(--errbg);color:var(--err)}.pill.w{background:var(--warnbg);color:var(--warn)}
+ .acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+ .priv{background:var(--revbg);color:var(--rev);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:8px}
+ @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.dl{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div class="demo-note">DEMO con datos ficticios · los documentos y nombres son inventados</div>
+<header class="top">
+  <div><h1>Bandeja HSE</h1><div class="sub">Documentos recibidos, validados y archivados automáticamente</div></div>
+  <div class="sp"></div>
+  <button class="sec" id="bNotif">🔔 Activar avisos</button>
+  <select id="mes" class="sec" style="font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line)" title="Mes del cierre"></select>
+  <a class="btn" id="bCierre" href="#">📅 Cierre mensual</a>
+  <a class="btn sec" href="/api/registro.xlsx">⬇ Registro</a>
+  <a class="btn sec" href="/demo">🧪 Probar</a>
+</header>
+<div class="wrap">
+  <div class="kpis">
+    <div class="card kpi"><b id="kTotal">–</b><span>Documentos recibidos</span></div>
+    <div class="card kpi ok"><b id="kOk">–</b><span>Completos y archivados</span></div>
+    <div class="card kpi obs"><b id="kObs">–</b><span>Con observaciones</span></div>
+    <div class="card kpi rev"><b id="kRev">–</b><span>En cola de revisión</span></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card" style="margin-bottom:14px"><h2>Avisos en vivo</h2><div class="feed" id="feed"><div class="vacio">Esperando documentos… Cuando un trabajador suba uno, aparece aquí y llega un aviso al escritorio.</div></div></div>
+      <div class="card"><h2>Registro</h2>
+        <div class="filtros">
+          <input id="fq" placeholder="Buscar por persona, número, placa, código…">
+          <select id="ft"><option value="">Todos los tipos</option></select>
+          <select id="fe"><option value="">Todos los estados</option><option value="ok">Completos</option><option value="observaciones">Con observaciones</option><option value="revision">En revisión</option></select>
+          <select id="fz"><option value="">Todas las zonas</option></select>
+        </div>
+        <div class="tabla"><table><thead><tr><th>#</th><th>Subido</th><th>Por</th><th>Tipo</th><th>Clave</th><th>Zona</th><th>Estado</th></tr></thead><tbody id="tb"></tbody></table></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px"><h2>⏰ Vencimientos próximos (30 días)</h2><div id="venc"></div></div>
+      <div class="card" style="margin-bottom:14px"><h2>🔎 Cola de revisión</h2><div id="cola"></div></div>
+      <div class="card" style="margin-bottom:14px"><h2>Por tipo de documento</h2><div id="porTipo"></div></div>
+      <div class="card"><h2>Por zona</h2><div id="porZona"></div></div>
+    </div>
+  </div>
+</div>
+<div id="toasts"></div>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ESTADO={ok:'Completo',observaciones:'Con observaciones',revision:'En revisión'};
+let ultimo=0, primera=true, notif=false, TIPOS={}, CAMPOS={};
+const hora=iso=>{const d=new Date(iso);return d.toLocaleDateString('es-CO',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})};
+const fdate=v=>{if(!v)return '';const [y,m,d]=v.split('-');return `${d}/${m}/${y}`};
+const titulo=d=>`${d.tipo_nombre}${d.clave&&d.tipo!=='SAL'?' '+(d.tipo==='PTW'?'#':'')+d.clave:''}`;
+function icono(d){return d.estado==='ok'?'✅':d.estado==='revision'?'🔎':'⚠️'}
+function lineaAviso(d,extra=''){
+  const e=d.errores.map(x=>`<div class="e">${esc(x)}</div>`).join(''), w=d.avisos.map(x=>`<div class="w">${esc(x)}</div>`).join('');
+  return `<div class="av ${extra}" data-id="${d.id}"><div class="ic">${icono(d)}</div><div class="t"><b>${esc(d.subido_por)}</b> subió <b>${esc(titulo(d))}</b>${d.zona?' · '+esc(d.zona):''}
+  <div class="m">${hora(d.creado)} · ${ESTADO[d.estado]}${d.nombre_archivo?' · '+esc(d.nombre_archivo):''}</div>${e}${w}</div></div>`;
+}
+function toast(d){
+  const el=document.createElement('div');el.className='toast '+(d.estado==='observaciones'?'obs':d.estado==='revision'?'rev':'');
+  const det=d.errores[0]||d.avisos[0]||'Completo, archivado y registrado.';
+  el.innerHTML=`<div>${icono(d)} <b>${esc(d.subido_por)}</b> subió <b>${esc(titulo(d))}</b></div><div class="s">${esc(det)}</div>`;
+  $('#toasts').appendChild(el);setTimeout(()=>el.remove(),9000);
+  if(notif&&document.hidden!==undefined){try{new Notification(`${d.subido_por} subió ${titulo(d)}`,{body:det,tag:'hse-'+d.id})}catch(e){}}
+  try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=d.estado==='ok'?880:520;g.gain.value=.06;o.start();o.stop(c.currentTime+.18)}catch(e){}
+}
+async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error(await r.text());return r.json()}
+function barras(el,obj){
+  const max=Math.max(1,...Object.values(obj));
+  el.innerHTML=Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="barra"><div class="n" title="${esc(k)}">${esc(k)}</div><div class="b"><i style="width:${v/max*100}%"></i></div><div class="v">${v}</div></div>`).join('')||'<div class="vacio">Sin datos</div>';
+}
+async function resumen(){
+  const r=await api('/api/resumen');
+  $('#kTotal').textContent=r.total;$('#kOk').textContent=r.por_estado.ok;$('#kObs').textContent=r.por_estado.observaciones;$('#kRev').textContent=r.por_estado.revision;
+  barras($('#porTipo'),r.por_tipo);barras($('#porZona'),r.por_zona);
+  $('#venc').innerHTML=r.vencimientos.map(v=>`<div class="venc"><div><b>${esc(v.que)}</b> · ${esc(v.quien)}<div class="m" style="color:var(--mut);font-size:12.5px">${esc(v.tipo)} · vence ${fdate(v.vence)}</div></div><div class="dias ${v.dias<0?'r':'a'}">${v.dias<0?'vencido hace '+(-v.dias)+' d':v.dias===0?'hoy':'en '+v.dias+' d'}</div></div>`).join('')||'<div class="vacio">Nada por vencer en los próximos 30 días.</div>';
+  const sel=$('#fz'),cur=sel.value;sel.innerHTML='<option value="">Todas las zonas</option>'+Object.keys(r.por_zona).map(z=>`<option ${z===cur?'selected':''}>${esc(z)}</option>`).join('');
+}
+async function tabla(){
+  const p=new URLSearchParams({q:$('#fq').value,tipo:$('#ft').value,estado:$('#fe').value,zona:$('#fz').value});
+  const docs=await api('/api/documentos?'+p);
+  $('#tb').innerHTML=docs.map(d=>`<tr class="fila" data-id="${d.id}"><td>${d.id}</td><td>${hora(d.creado)}</td><td>${esc(d.subido_por)}</td><td>${esc(d.tipo_nombre)}</td><td>${esc(d.clave)}</td><td>${esc(d.zona)}</td><td><span class="badge b-${d.estado}">${ESTADO[d.estado]}</span></td></tr>`).join('')||'<tr><td colspan=7 class="vacio">Sin resultados</td></tr>';
+  const cola=docs.filter(d=>d.estado==='revision');
+  $('#cola').innerHTML=cola.map(d=>`<div class="venc" style="cursor:pointer" data-id="${d.id}"><div><b>#${d.id}</b> · ${esc(d.subido_por)}<div style="color:var(--mut);font-size:12.5px">${hora(d.creado)}</div></div><span class="badge b-revision">Revisar</span></div>`).join('')||'<div class="vacio">Nada pendiente. 🎉</div>';
+}
+async function sondeo(){
+  try{
+    const nuevos=await api('/api/documentos?desde='+ultimo);
+    if(nuevos.length){
+      ultimo=Math.max(ultimo,...nuevos.map(d=>d.id));
+      const feed=$('#feed');if(feed.querySelector('.vacio'))feed.innerHTML='';
+      const orden=[...nuevos].sort((a,b)=>a.id-b.id);
+      if(primera){orden.slice(-6).forEach(d=>feed.insertAdjacentHTML('afterbegin',lineaAviso(d)))}
+      else orden.forEach(d=>{feed.insertAdjacentHTML('afterbegin',lineaAviso(d,'nuevo'));toast(d)});
+      primera=false;await resumen();await tabla();
+    }else if(primera){primera=false}
+  }catch(e){}
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-id]');if(el)abrir(el.dataset.id)});
+['fq','ft','fe','fz'].forEach(id=>$('#'+id).addEventListener('input',tabla));
+$('#bNotif').onclick=async()=>{
+  if(!('Notification' in window)){alert('Este navegador no permite avisos del escritorio.');return}
+  const p=await Notification.requestPermission();notif=p==='granted';
+  $('#bNotif').textContent=notif?'🔔 Avisos activados':'🔕 Avisos bloqueados en el navegador';
+  if(notif)new Notification('Bandeja HSE',{body:'Los avisos del escritorio están activados.'});
+};
+async function abrir(id){
+  const d=await api('/api/documentos/'+id);const dlg=$('#dlg');
+  const campos=Object.entries(d.campos).filter(([k,v])=>v!==null&&v!==undefined);
+  const edit=d.estado==='revision';
+  const camposDe=t=>CAMPOS[t]||[];
+  const tipoSel=t=>`<select id="eTipo">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}" ${k===t?'selected':''}>${v}</option>`).join('')}</select>`;
+  const formEdicion=(t,vals)=>`<dt>Tipo</dt><dd>${tipoSel(t)}</dd>`+camposDe(t).map(k=>`<dt>${k.replace(/_/g,' ')}</dt><dd><input data-k="${k}" value="${esc(vals[k]||'')}"></dd>`).join('');
+  const filas=edit?formEdicion(d.tipo||'PTW',d.campos):campos.map(([k,v])=>`<dt>${k.replace(/_/g,' ')}</dt><dd>${esc(v)}</dd>`).join('');
+  dlg.innerHTML=`<div class="dl"><div class="img">${d.tiene_imagen?`<img src="/api/documentos/${d.id}/imagen" alt="Documento">`:`<div class="priv" style="margin:auto">${d.tipo==='SAL'?'🔒 Por privacidad, el documento de salud no se guarda: solo el concepto (apto / no apto) y la fecha de vigencia.':'Sin imagen (registro de ejemplo).'}</div>`}</div>
+  <div class="inf"><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:17px">${esc(titulo(d))}</b><div style="color:var(--mut);font-size:13px">Subido por ${esc(d.subido_por)} · ${hora(d.creado)}</div></div><button class="sec" onclick="dlg.close()">✕</button></div>
+  <div style="margin-top:8px"><span class="badge b-${d.estado}">${ESTADO[d.estado]}</span> ${d.nombre_archivo?`<span style="color:var(--mut);font-size:12.5px">${esc(d.nombre_archivo)}</span>`:''}</div>
+  ${d.errores.map(x=>`<div class="pill e">⚠️ ${esc(x)}</div>`).join('')}${d.avisos.map(x=>`<div class="pill w">🕒 ${esc(x)}</div>`).join('')}
+  <dl class="campos" id="cmp">${filas}</dl>
+  ${edit?`<div class="acc"><button id="bGuardar">Guardar corrección y archivar</button><button class="sec" id="bAprobar">Aprobar tal cual</button></div>`:''}</div></div>`;
+  window.dlg=dlg;dlg.showModal();
+  if(edit){
+    const enlazar=()=>{$('#eTipo').onchange=e=>{$('#cmp').innerHTML=formEdicion(e.target.value,{});enlazar()}};enlazar();
+    const enviar=async aprobar=>{const campos={_tipo:$('#eTipo').value};document.querySelectorAll('#cmp [data-k]').forEach(i=>campos[i.dataset.k]=i.value.trim());
+      await api('/api/documentos/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({campos,aprobar})});dlg.close();await resumen();await tabla()};
+    $('#bGuardar').onclick=()=>enviar(false);$('#bAprobar').onclick=()=>enviar(true);
+  }
+}
+async function meses(){
+  const ms=await api('/api/meses'),sel=$('#mes'),cur=sel.value;
+  const nom=m=>{const [y,mm]=m.split('-');return new Date(y,mm-1,1).toLocaleDateString('es-CO',{month:'long',year:'numeric'})};
+  sel.innerHTML=ms.map(m=>`<option value="${m}" ${m===cur?'selected':''}>${nom(m)}</option>`).join('');
+  $('#bCierre').href='/api/cierre.xlsx?mes='+sel.value;
+}
+$('#mes').onchange=()=>{$('#bCierre').href='/api/cierre.xlsx?mes='+$('#mes').value};
+(async()=>{
+  await meses();
+  const t=await api('/api/tipos');TIPOS=t.tipos;CAMPOS=t.campos;
+  $('#ft').innerHTML+=Object.entries(TIPOS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  await resumen();await tabla();await sondeo();setInterval(sondeo,2500);
+})();
+</script>
+</body></html>

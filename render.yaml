@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: bandeja-hse
+    runtime: docker
+    plan: free
+    healthCheckPath: /panel
+    envVars:
+      - key: HSE_DATA
+        value: /tmp/datos

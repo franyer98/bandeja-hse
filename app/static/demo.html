@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Probar subida · Bandeja HSE</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+ .wrap{max-width:1100px;margin:0 auto;padding:18px 20px 60px}
+ .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+ .m{padding:12px;display:flex;flex-direction:column;gap:8px}.m img{width:100%;height:210px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line)}
+ .m b{font-size:14px}.m span{color:var(--mut);font-size:13px}
+ .res{font-size:13px;margin-top:2px}
+ .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+ .qr{display:flex;gap:18px;align-items:center;padding:16px;margin-bottom:16px}.qr img{width:150px;height:150px}
+</style></head>
+<body>
+<div class="demo-note">DEMO con datos ficticios</div>
+<header class="top"><div><h1>Probar subida</h1><div class="sub">Simula a un trabajador subiendo cada tipo de documento</div></div><div class="sp"></div>
+<a class="btn sec" href="/panel">← Volver al panel</a></header>
+<div class="wrap">
+  <div class="card qr"><img src="/api/qr.png" alt="QR"><div><h2 style="margin:0 0 6px;color:var(--navy)">QR del formato</h2>
+  <div>Este QR iría impreso en cada formato. Al escanearlo, el trabajador abre <b>/subir</b>, toma la foto y listo.</div>
+  <div style="margin-top:8px"><a href="/subir" target="_blank">Abrir la página del trabajador →</a></div></div></div>
+  <div class="row"><b>Abre el panel en otra ventana</b> y toca "Subir" en cada documento: el aviso llega en vivo.
+    <div style="flex:1"></div><button class="sec" id="bReset">Reiniciar demo</button></div>
+  <div class="g" id="g"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+(async()=>{
+  const ms=await (await fetch('/api/muestras')).json();
+  $('#g').innerHTML=ms.map(m=>`<div class="card m"><img src="/muestras/${m.id}.jpg" alt=""><b>${esc(m.titulo)}</b><span>Sube: ${esc(m.quien)}</span>
+   <button data-id="${m.id}">Subir</button><div class="res" id="r-${m.id}"></div></div>`).join('');
+  document.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.id,r=$('#r-'+id);b.disabled=true;b.textContent='Leyendo…';
+    try{const j=await (await fetch(`/api/muestras/${id}/subir`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+      const c={ok:'#1b8a4b',error:'#c62828',aviso:'#b26a00'}[j.nivel];
+      r.innerHTML=`<span style="color:${c};font-weight:700">${esc(j.mensaje)}</span>`+(j.errores||[]).map(e=>`<div style="color:${c}">• ${esc(e)}</div>`).join('');
+    }catch(e){r.textContent='Error'}
+    b.disabled=false;b.textContent='Subir de nuevo';
+  });
+})();
+$('#bReset').onclick=async()=>{await fetch('/api/reiniciar',{method:'POST'});document.querySelectorAll('.res').forEach(r=>r.innerHTML='');alert('Listo: se borró lo subido en la demo.')};
+</script>
+</body></html>
