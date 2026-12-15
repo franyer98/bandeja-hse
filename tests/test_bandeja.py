@@ -157,3 +157,14 @@ def test_cierre_mensual(entorno):
         assert [c.value for c in apt[1]] == ["ID", "Nombre", "Concepto", "Vigente hasta", "Observaciones"]
         assert c.get("/api/cierre.xlsx?mes=2020-01").status_code == 404
         assert c.get("/api/cierre.xlsx?mes=abc").status_code == 400
+
+
+def test_foto_girada_se_lee(tmp_path):
+    from PIL import Image
+    from app import demo_docs, lector
+    ruta = tmp_path / "p.jpg"
+    m = demo_docs.muestras()["permiso_ok"]
+    demo_docs.dibujar(m["filas"][0][1], m["filas"][1:], ruta, m["pie"])
+    img = Image.open(ruta).rotate(90, expand=True)
+    img.save(ruta)
+    assert lector.leer(ruta)["tipo"] == "PTW"

@@ -24,24 +24,43 @@
 </style></head>
 <body>
 <div class="demo-note">DEMO con datos ficticios</div>
-<header class="top"><div><h1>Subir documento</h1><div class="sub">Permisos · chequeos · inspecciones</div></div></header>
+<header class="top"><div><h1>Subir documento</h1></div></header>
 <main>
-  <label for="nombre">Tu nombre</label>
-  <input id="nombre" type="text" placeholder="Nombre y apellido" autocomplete="name">
+  <div id="quien" class="card" style="display:none;margin-bottom:6px">
+    <span>Hola, <b id="hola"></b></span> <a href="#" id="cambiar" style="float:right;font-size:14px">No soy yo</a>
+  </div>
+  <div id="pedir">
+    <label for="nombre">¿Cómo te llamas?</label>
+    <input id="nombre" type="text" placeholder="Nombre y apellido" autocomplete="name">
+  </div>
   <input id="foto" type="file" accept="image/*" capture="environment" hidden>
-  <button class="big" id="btn"><span id="ico">📷</span><span id="txt">Tomar foto del documento</span></button>
-  <div class="hint">Pon el papel de frente, con buena luz y completo en la foto. Se sube solo y no necesitas hacer nada más.</div>
+  <button class="big" id="btn"><span id="ico">📷</span><span id="txt">Tomar foto</span></button>
+  <div class="hint" id="ayuda">Pon el papel completo y de frente. Se envía solo.</div>
   <div id="res" class="card"></div>
-  <img id="prev" alt="Vista previa">
 </main>
 <script>
 const $=s=>document.querySelector(s);
 const nombre=$('#nombre'), foto=$('#foto'), btn=$('#btn'), res=$('#res');
-try{nombre.value=localStorage.getItem('hse_nombre')||''}catch(e){}
+let guardado='', pendiente=null;
+try{guardado=localStorage.getItem('hse_nombre')||''}catch(e){}
+function vista(){
+  $('#quien').style.display=guardado?'block':'none';
+  $('#pedir').style.display=guardado?'none':'block';
+  $('#hola').textContent=guardado;
+  $('#txt').textContent=guardado?'Tomar foto del documento':'Continuar';
+  $('#ico').textContent=guardado?'📷':'➡️';
+}
+vista();
+$('#cambiar').onclick=e=>{e.preventDefault();guardado='';try{localStorage.removeItem('hse_nombre')}catch(_){}nombre.value='';res.style.display='none';vista();nombre.focus()};
 btn.onclick=()=>{
-  if(!nombre.value.trim()){nombre.focus();nombre.style.borderColor='#c62828';return}
-  try{localStorage.setItem('hse_nombre',nombre.value.trim())}catch(e){}
-  nombre.style.borderColor='';foto.value='';foto.click();
+  if(pendiente){enviar(pendiente);return}
+  if(!guardado){
+    const n=nombre.value.trim().replace(/\s+/g,' ');
+    if(n.length<3||!n.includes(' ')){nombre.focus();nombre.style.borderColor='#c62828';$('#ayuda').textContent='Escribe tu nombre y apellido.';return}
+    guardado=n;try{localStorage.setItem('hse_nombre',n)}catch(e){}
+    vista();$('#ayuda').textContent='Pon el papel completo y de frente. Se envía solo.';
+  }
+  res.style.display='none';foto.value='';foto.click();
 };
 async function reducir(file){
   try{
@@ -50,27 +69,36 @@ async function reducir(file){
     const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
     c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
-  }catch(e){return file}   // si el navegador no puede, se sube tal cual (el servidor convierte HEIC)
+  }catch(e){return file}
 }
-foto.onchange=async()=>{
-  const f=foto.files[0]; if(!f) return;
-  btn.disabled=true;$('#ico').innerHTML='<span class="spin"></span>';$('#txt').textContent='Subiendo y leyendo…';
+function mostrar(nivel,titulo,lineas){
+  const icon={ok:'✅',error:'⚠️',aviso:'🕒'}[nivel];
+  res.className='card r-'+nivel;
+  res.innerHTML=`<div style="font-size:44px;line-height:1">${icon}</div><h2>${titulo}</h2>`+
+    (lineas&&lineas.length?'<ul>'+lineas.map(e=>`<li>${e}</li>`).join('')+'</ul>':'');
+  res.style.display='block';res.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function enviar(blob){
+  btn.disabled=true;$('#ico').innerHTML='<span class="spin"></span>';$('#txt').textContent='Enviando…';
   res.style.display='none';
-  const blob=await reducir(f);
-  const p=$('#prev');p.src=URL.createObjectURL(blob);p.style.display='block';
-  const fd=new FormData();fd.append('archivo',blob,'foto.jpg');fd.append('nombre',nombre.value.trim());
+  const fd=new FormData();fd.append('archivo',blob,'foto.jpg');fd.append('nombre',guardado);
   try{
     const r=await fetch('/api/subir',{method:'POST',body:fd});
     const j=await r.json();
     if(!r.ok) throw new Error(j.detail||'Error');
-    const icon={ok:'✅',error:'⚠️',aviso:'🕒'}[j.nivel];
-    res.className='card r-'+j.nivel;
-    res.innerHTML=`<h2>${icon} ${j.mensaje}</h2><div>${j.tipo}</div>`+
-      (j.errores.length?'<ul>'+j.errores.map(e=>`<li>${e}</li>`).join('')+'</ul>':'');
+    pendiente=null;
+    mostrar(j.nivel,j.mensaje,j.errores);
+    $('#ico').textContent='📷';$('#txt').textContent='Subir otro documento';
   }catch(e){
-    res.className='card r-error';res.innerHTML=`<h2>No se pudo subir</h2><div>${e.message}. Revisa la señal e inténtalo de nuevo.</div>`;
+    pendiente=blob;   // la foto queda guardada para reintentar sin volver a tomarla
+    mostrar('error','No se envió. Revisa la señal.',['Toca "Reintentar"; no hace falta tomar la foto otra vez.']);
+    $('#ico').textContent='🔄';$('#txt').textContent='Reintentar';
   }
-  res.style.display='block';btn.disabled=false;$('#ico').textContent='📷';$('#txt').textContent='Subir otro documento';
+  btn.disabled=false;
+}
+foto.onchange=async()=>{
+  const f=foto.files[0]; if(!f) return;
+  enviar(await reducir(f));
 };
 if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script>

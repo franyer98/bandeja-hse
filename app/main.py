@@ -37,11 +37,11 @@ def _limpio(nombre: str) -> str:
 
 def _respuesta_trabajador(d: dict) -> dict:
     if d["estado"] == "revision":
-        mensaje, nivel = "Recibido. No pude leer bien el documento; HSE lo revisará. Si puedes, vuelve a tomar la foto con más luz y de frente.", "aviso"
+        mensaje, nivel = "Recibido. HSE lo revisará. Si puedes, toma la foto otra vez con más luz.", "aviso"
     elif d["errores"]:
-        mensaje, nivel = "Recibido, pero hay que corregir antes de entregar el papel:", "error"
+        mensaje, nivel = "Recibido, pero hay que corregir esto:", "error"
     else:
-        mensaje, nivel = "Recibido y registrado ✅", "ok"
+        mensaje, nivel = "Listo, recibido", "ok"
     return {"id": d["id"], "estado": d["estado"], "nivel": nivel, "mensaje": mensaje,
             "tipo": d["tipo_nombre"], "errores": d["errores"], "archivo": d["nombre_archivo"]}
 

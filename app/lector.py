@@ -100,9 +100,11 @@ def sin_acentos(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
 
 
-def ocr(ruta: Path) -> str:
+def ocr(ruta: Path, giro: int = 0) -> str:
     img = Image.open(ruta)
     img = ImageOps.exif_transpose(img).convert("L")
+    if giro:
+        img = img.rotate(giro, expand=True)
     if img.width < 1400:  # fotos pequeñas: se amplían para leer mejor
         k = 1400 / img.width
         img = img.resize((int(img.width * k), int(img.height * k)))
@@ -197,6 +199,13 @@ def leer(ruta: Path) -> dict:
     """OCR + clasificación + extracción. Devuelve tipo, campos, confianza y texto."""
     texto = ocr(ruta)
     tipo = clasificar(texto)
+    if tipo is None:  # el papel pudo salir de lado: se prueba girado
+        for giro in (90, 270):
+            t2 = ocr(ruta, giro)
+            tipo2 = clasificar(t2)
+            if tipo2:
+                texto, tipo = t2, tipo2
+                break
     if tipo is None:
         return {"tipo": None, "campos": {}, "confianza": 0.0, "texto": texto}
     campos = extraer(tipo, texto)
